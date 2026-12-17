@@ -1,0 +1,69 @@
+name: QA Pages 369
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Enter approved candidate ID
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: qa-pages
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.actor == 'rycoulter' && github.triggering_actor == 'rycoulter' && github.repository == 'rycoulter/LionsScorebookQA' && github.ref == 'refs/heads/main' && inputs.candidate == 'build-369-0faf05952acf'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download only the reviewed QA prerelease ZIP
+        run: curl --fail --location --proto '=https' --proto-redir '=https' --remote-name https://github.com/rycoulter/LionsScorebookQA/releases/download/qa-build-369-0faf05952acf/Oakmont-QA-build-369.zip
+      - name: Verify archive and canonical file list before extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'Oakmont-QA-build-369.zip'
+          if ((Get-FileHash $zip).Hash -ne 'B00BB465B5E0E5187B1AA936B7B98EDA81B14521EE3A291233CE11D3F36274AC') { throw 'Unapproved ZIP' }
+          $files = [Collections.Generic.SortedDictionary[string,string]]::new([StringComparer]::Ordinal)
+          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
+          try {
+            foreach ($entry in $archive.Entries) {
+              $name = $entry.FullName
+              $type = ($entry.ExternalAttributes -shr 16) -band 61440
+              if ($name -cnotmatch '\A(?:[A-Za-z0-9_-][A-Za-z0-9_@.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_@.-]*\z' -or
+                  $name -match '(?:^|/)CNAME\z' -or $type -notin 0,32768) { throw 'Unsafe path' }
+              $stream = $entry.Open()
+              try { $files.Add($name,[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)).ToLowerInvariant()) }
+              finally { $stream.Dispose() }
+            }
+          } finally { $archive.Dispose() }
+          if ($files.Count -ne 162) { throw 'File count' }
+          $lines = foreach ($name in $files.Keys) { "$($files[$name])  $name" }
+          $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))))
+          if ($digest -ne '990CED26C8209363805A94FEC292CB27CAF8BFD704EE24677ABEC5ACC47B0DE3') { throw 'Manifest mismatch' }
+          if (Test-Path site) { throw 'Unexpected site directory' }
+          [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $zip).Path, (Join-Path $PWD site))
+          foreach ($name in $files.Keys) {
+            if ((Get-FileHash -LiteralPath "site/$name").Hash -ne $files[$name]) { throw $name }
+          }
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+  deploy:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://rycoulter.github.io/LionsScorebookQA/
+    steps:
+      - name: Require current QA main and isolated Pages configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/rycoulter/LionsScorebookQA/commits/main --jq .sha)" = "$GITHUB_SHA"
+          gh api repos/rycoulter/LionsScorebookQA/pages | jq -e '.build_type == "workflow" and .cname == null and .https_enforced == true and .html_url == "https://rycoulter.github.io/LionsScorebookQA/"'
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
