@@ -1,4 +1,4 @@
-name: QA Pages 371
+name: QA Pages 372
 on:
   workflow_dispatch:
     inputs:
@@ -12,17 +12,17 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
-    if: github.actor == 'rycoulter' && github.triggering_actor == 'rycoulter' && github.repository == 'rycoulter/LionsScorebookQA' && github.ref == 'refs/heads/main' && inputs.candidate == 'build-371-5ab41dd2c1ba'
+    if: github.actor == 'rycoulter' && github.triggering_actor == 'rycoulter' && github.repository == 'rycoulter/LionsScorebookQA' && github.ref == 'refs/heads/main' && inputs.candidate == 'build-372-8e42559b4488'
     runs-on: ubuntu-24.04
     steps:
       - name: Download only the reviewed QA prerelease ZIP
-        run: curl --fail --location --proto '=https' --proto-redir '=https' --remote-name https://github.com/rycoulter/LionsScorebookQA/releases/download/qa-build-371-5ab41dd2c1ba/Oakmont-QA-build-371.zip
+        run: curl --fail --location --proto '=https' --proto-redir '=https' --remote-name https://github.com/rycoulter/LionsScorebookQA/releases/download/qa-build-372-8e42559b4488/Oakmont-QA-build-372.zip
       - name: Verify archive and canonical file list before extraction
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = 'Oakmont-QA-build-371.zip'
-          if ((Get-FileHash $zip).Hash -ne '60BBF7F88E73CF644F9312B4A643E64270B1B36101241BC7A406482B5B13229A') { throw 'Unapproved ZIP' }
+          $zip = 'Oakmont-QA-build-372.zip'
+          if ((Get-FileHash $zip).Hash -ne '0180A42DE59E86437BC51F83441A86C32A7ECA61B6078D5C42E6E868C5DEE438') { throw 'Unapproved ZIP' }
           $files = [Collections.Generic.SortedDictionary[string,string]]::new([StringComparer]::Ordinal)
           $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
           try {
@@ -39,7 +39,7 @@ jobs:
           if ($files.Count -ne 162) { throw 'File count' }
           $lines = foreach ($name in $files.Keys) { "$($files[$name])  $name" }
           $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))))
-          if ($digest -ne '40B6349D7D53351EC68203888A07C230F288D349F4D24293773DAC9845304EC7') { throw 'Manifest mismatch' }
+          if ($digest -ne '92E04B054F526CFDC55FF9BA841F1016B648A91E387043BDCDBDDE75EE8667CA') { throw 'Manifest mismatch' }
           if (Test-Path site) { throw 'Unexpected site directory' }
           [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $zip).Path, (Join-Path $PWD site))
           foreach ($name in $files.Keys) {
