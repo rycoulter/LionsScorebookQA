@@ -1,4 +1,4 @@
-name: QA Pages 411
+name: QA Pages 412
 on:
   workflow_dispatch:
     inputs:
@@ -12,17 +12,17 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
-    if: github.actor == 'rycoulter' && github.triggering_actor == 'rycoulter' && github.repository == 'rycoulter/LionsScorebookQA' && github.ref == 'refs/heads/main' && inputs.candidate == 'build-411'
+    if: github.actor == 'rycoulter' && github.triggering_actor == 'rycoulter' && github.repository == 'rycoulter/LionsScorebookQA' && github.ref == 'refs/heads/main' && inputs.candidate == 'build-412'
     runs-on: ubuntu-24.04
     steps:
       - name: Download only the reviewed QA prerelease ZIP
-        run: curl --fail --location --proto '=https' --proto-redir '=https' --remote-name https://github.com/rycoulter/LionsScorebookQA/releases/download/qa-build-411/Oakmont-QA-build-411.zip
+        run: curl --fail --location --proto '=https' --proto-redir '=https' --remote-name https://github.com/rycoulter/LionsScorebookQA/releases/download/qa-build-412/Oakmont-QA-build-412.zip
       - name: Verify archive and canonical file list before extraction
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = 'Oakmont-QA-build-411.zip'
-          if ((Get-FileHash $zip).Hash -ne 'A73BB999D0D13DEACD662548E6298B8356CA52B9B4F94D71328266B0FDFB589E') { throw 'Unapproved ZIP' }
+          $zip = 'Oakmont-QA-build-412.zip'
+          if ((Get-FileHash $zip).Hash -ne '7A02619064F11555DD103756D6F639083B2DDE88DDF77242C8C4AFA7DCE4A389') { throw 'Unapproved ZIP' }
           $files = [Collections.Generic.SortedDictionary[string,string]]::new([StringComparer]::Ordinal)
           $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
           try {
